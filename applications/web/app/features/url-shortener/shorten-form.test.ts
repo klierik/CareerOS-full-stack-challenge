@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { MAX_URL_LENGTH } from "@url-shortener/engine";
 import { validateUrlValue } from "./shorten-form";
 
 describe("validateUrlValue (client-side)", () => {
-  const MAX = 2048;
+  // Canonical default from the engine (single source of truth), not a magic
+  // literal. At runtime the real bound comes from the loader (env MAX_URL_LENGTH).
+  const MAX = MAX_URL_LENGTH;
 
   it("accepts a valid http(s) url", () => {
     expect(validateUrlValue("https://example.com/path", MAX)).toBeNull();

@@ -10,7 +10,7 @@ import {
 import { Toaster } from "sonner";
 
 import type { Route } from "./+types/root";
-import { SiteHeader } from "./components/site-header";
+import { SiteHeader } from "./components/layout/site-header";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [

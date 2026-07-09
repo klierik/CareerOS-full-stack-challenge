@@ -1,98 +1,138 @@
-import { Form, useActionData } from "react-router";
+import { Form, Link, useActionData, useNavigation } from "react-router";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import type { Route } from "./+types/_index";
 import {
-  baseUrl,
-  shortenedUrls,
-  generateShortCode,
-} from "@url-shortener/engine";
+  getService,
+  getPublicBaseUrl,
+  ensureMigrated,
+  clientKey,
+} from "~/lib/services.server";
+import { InvalidUrlError, RateLimitError } from "@url-shortener/engine";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "~/components/ui/card";
 
-export function loader() {
-  return {
-    baseUrl: baseUrl ? baseUrl + "/s/" : "-",
-  };
-}
-
-export async function action({ request }: Route.ActionArgs) {
-  const formData = await request.formData();
-  const url = formData.get("url") as string;
-
-  if (!url) {
-    return { error: "URL is required" };
-  }
-
-  const shortCode = generateShortCode();
-
-  shortenedUrls.set(shortCode, url);
-
-  return {
-    shortenedUrl: `${baseUrl}/s/${shortCode}`,
-  };
-}
-
-export function meta({}: Route.MetaArgs) {
+export function meta(_: Route.MetaArgs) {
   return [
     { title: "URL Shortener" },
-    { name: "description", content: "Shorten your URLs quickly and easily" },
+    { name: "description", content: "Shorten your URLs quickly and safely" },
   ];
 }
 
-export default function Index({ loaderData }: Route.ComponentProps) {
-  const { baseUrl } = loaderData;
+type ActionResult =
+  | { ok: true; code: string; shortUrl: string }
+  | { ok: false; error: string };
+
+export async function action({ request }: Route.ActionArgs): Promise<ActionResult> {
+  await ensureMigrated();
+  const formData = await request.formData();
+  const url = formData.get("url");
+  try {
+    const result = await getService().shorten({ url, clientKey: clientKey(request) });
+    return { ok: true, code: result.code, shortUrl: `${getPublicBaseUrl()}/${result.code}` };
+  } catch (err) {
+    if (err instanceof InvalidUrlError) return { ok: false, error: err.message };
+    if (err instanceof RateLimitError) return { ok: false, error: err.message };
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}
+
+export default function Index() {
   const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const submitting = navigation.state === "submitting";
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (actionData?.ok) {
+      toast.success("Short link created");
+      formRef.current?.reset();
+    } else if (actionData && !actionData.ok) {
+      toast.error(actionData.error);
+    }
+  }, [actionData]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-lime-400 via-pink-500 to-cyan-300">
-      <div className="bg-yellow-300 p-12 rounded-none border-8 border-dashed border-purple-600 w-full max-w-lg rotate-1 shadow-2xl shadow-red-500">
-        <h1 className="text-4xl font-mono italic text-center mb-8 text-fuchsia-600 underline decoration-wavy decoration-green-500 tracking-widest">
-          ~*~ URL Shortener ~*~
-        </h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-16">
+      <div className="space-y-2 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight">URL Shortener</h1>
+        <p className="text-muted-foreground">Paste a long URL and get a short, shareable link.</p>
+      </div>
 
-        <Form method="post" className="flex flex-col gap-6">
-          <input
-            type="text"
-            name="url"
-            placeholder="Enter your URL here..."
-            required
-            className="w-full px-4 py-3 text-base bg-orange-200 border-4 border-blue-600 text-purple-800 placeholder-red-400 rounded focus:outline-none"
-          />
-
-          <div>
-            <button
-              type="submit"
-              className="w-full px-4 py-3 text-base bg-red-500 hover:bg-lime-500 text-yellow-200 border-4 border-teal-400 rounded-full skew-x-3 cursor-pointer"
-            >
-              ★ SHORTEN IT ★
-            </button>
-            <p className="text-sm text-indigo-800 mt-3 text-center font-bold bg-cyan-200 p-2 border-2 border-dotted border-orange-500">
-              Your shortened URL will start with {baseUrl}
-            </p>
-          </div>
-        </Form>
-
-        {actionData?.shortenedUrl && (
-          <div className="mt-8 p-4 bg-violet-400 rounded-3xl border-4 border-double border-yellow-500 -rotate-1">
-            <p className="text-lg text-lime-300 mb-2 font-black uppercase">
-              Your shortened URL:
-            </p>
-            <a
-              href={actionData.shortenedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-red-200 break-all font-mono text-xl hover:text-blue-900 bg-pink-600 p-2 block"
-            >
-              {actionData.shortenedUrl}
-            </a>
-          </div>
-        )}
-
-        {actionData?.error && (
-          <div className="mt-8 p-4 bg-lime-500 rounded-none border-8 border-solid border-red-700">
-            <p className="text-2xl text-blue-800 font-black">
+      <Card>
+        <CardHeader>
+          <CardTitle>Shorten a URL</CardTitle>
+          <CardDescription>Only http and https links are supported.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form ref={formRef} method="post" className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              type="url"
+              name="url"
+              placeholder="https://example.com/very/long/path"
+              required
+              aria-label="URL to shorten"
+              className="flex-1"
+            />
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Shortening…" : "Shorten"}
+            </Button>
+          </Form>
+          {actionData && !actionData.ok && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
               {actionData.error}
             </p>
-          </div>
-        )}
-      </div>
-    </main>
+          )}
+        </CardContent>
+      </Card>
+
+      {actionData?.ok && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Your short link</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-3">
+            <a
+              href={actionData.shortUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all font-mono text-sm text-foreground underline underline-offset-4"
+            >
+              {actionData.shortUrl}
+            </a>
+            <CopyButton value={actionData.shortUrl} />
+          </CardContent>
+        </Card>
+      )}
+
+      <p className="text-center text-sm text-muted-foreground">
+        <Link to="/urls" className="underline underline-offset-4">
+          View all links &amp; stats
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function CopyButton({ value }: { value: string }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        navigator.clipboard?.writeText(value);
+        toast.success("Copied to clipboard");
+      }}
+    >
+      Copy
+    </Button>
   );
 }

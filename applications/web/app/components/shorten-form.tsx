@@ -7,7 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "~/com
 
 /** Result returned by the home route's shorten `action`. */
 export type ActionResult =
-  | { ok: true; code: string; shortUrl: string }
+  | { ok: true; code: string; shortUrl: string; reused: boolean }
   | { ok: false; error: string };
 
 /**
@@ -58,7 +58,11 @@ export function ShortenForm({
 
   useEffect(() => {
     if (result?.ok) {
-      toast.success("Short link created");
+      if (result.reused) {
+        toast.info("This URL was already shortened — showing the existing link");
+      } else {
+        toast.success("Short link created");
+      }
       formRef.current?.reset();
       setClientError(null);
     } else if (result && !result.ok) {

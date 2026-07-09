@@ -43,13 +43,16 @@ describe("UrlShortenerService.shorten", () => {
     });
     expect(result.code).toBe("code1");
     expect(result.url).toBe("https://example.com");
+    expect(result.reused).toBe(false);
   });
 
-  it("is idempotent for the same url (dedup)", async () => {
+  it("is idempotent for the same url (dedup) and flags the reuse", async () => {
     const { service } = build({ codeGenerator: fixedGenerator("code1", "code2") });
     const first = await service.shorten({ url: "https://example.com", clientKey: "ip" });
     const second = await service.shorten({ url: "https://example.com", clientKey: "ip" });
     expect(second.code).toBe(first.code);
+    expect(first.reused).toBe(false);
+    expect(second.reused).toBe(true);
   });
 
   it("rejects invalid urls", async () => {

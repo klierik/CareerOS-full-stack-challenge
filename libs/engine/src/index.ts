@@ -18,7 +18,7 @@ export { validateUrl, MAX_URL_LENGTH } from "./validation/url-validator";
 export { createInMemoryRateLimiter } from "./ratelimit/in-memory-rate-limiter";
 
 // Service
-export { UrlShortenerService } from "./services/url-shortener";
+export { UrlShortenerService, type ShortenResult } from "./services/url-shortener";
 
 // Config
 export { loadConfig, type AppConfig } from "./config";

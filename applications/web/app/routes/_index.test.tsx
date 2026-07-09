@@ -23,10 +23,16 @@ describe("_index action", () => {
   });
 
   it("returns the short url on success", async () => {
-    shorten.mockResolvedValue({ code: "abc1234", url: "https://example.com" });
+    shorten.mockResolvedValue({ code: "abc1234", url: "https://example.com", reused: false });
     const res = await action({ request: actionRequest("https://example.com") } as never);
-    expect(res).toMatchObject({ ok: true, code: "abc1234" });
+    expect(res).toMatchObject({ ok: true, code: "abc1234", reused: false });
     expect((res as { shortUrl: string }).shortUrl).toBe("http://localhost:3300/s/abc1234");
+  });
+
+  it("flags a previously-shortened url as reused", async () => {
+    shorten.mockResolvedValue({ code: "abc1234", url: "https://example.com", reused: true });
+    const res = await action({ request: actionRequest("https://example.com") } as never);
+    expect(res).toMatchObject({ ok: true, code: "abc1234", reused: true });
   });
 
   it("returns a friendly error for invalid urls", async () => {

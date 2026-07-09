@@ -30,7 +30,12 @@ export async function action({ request }: Route.ActionArgs): Promise<ActionResul
   const url = formData.get("url");
   try {
     const result = await getService().shorten({ url, clientKey: clientKey(request) });
-    return { ok: true, code: result.code, shortUrl: `${getPublicBaseUrl()}/${result.code}` };
+    return {
+      ok: true,
+      code: result.code,
+      shortUrl: `${getPublicBaseUrl()}/${result.code}`,
+      reused: result.reused,
+    };
   } catch (err) {
     if (err instanceof InvalidUrlError) return { ok: false, error: err.message };
     if (err instanceof RateLimitError) return { ok: false, error: err.message };
@@ -66,7 +71,9 @@ export default function Index() {
         onDirty={() => setDirty(true)}
       />
 
-      {actionData?.ok && !dirty && <ShortLinkResult shortUrl={actionData.shortUrl} />}
+      {actionData?.ok && !dirty && (
+        <ShortLinkResult shortUrl={actionData.shortUrl} reused={actionData.reused} />
+      )}
 
       <p className="text-center text-sm text-muted-foreground">
         <Link to="/urls" className="underline underline-offset-4">

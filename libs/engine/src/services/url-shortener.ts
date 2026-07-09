@@ -6,6 +6,14 @@ import type { ClickInput } from "../domain/click";
 import { CodeCollisionError, CodeNotFoundError } from "../domain/errors";
 import { MAX_URL_LENGTH, validateUrl } from "../validation/url-validator";
 
+/**
+ * Outcome of `shorten`. `reused` is true when the URL was already shortened and
+ * the existing code was returned (dedup), false when a new code was created.
+ */
+export interface ShortenResult extends ShortenedUrl {
+  reused: boolean;
+}
+
 export class UrlShortenerService {
   private readonly repo: UrlRepository;
   private readonly codeGenerator: CodeGenerator;
@@ -30,18 +38,19 @@ export class UrlShortenerService {
     this.maxUrlLength = deps.maxUrlLength ?? MAX_URL_LENGTH;
   }
 
-  async shorten(input: { url: unknown; clientKey: string }): Promise<ShortenedUrl> {
+  async shorten(input: { url: unknown; clientKey: string }): Promise<ShortenResult> {
     this.globalRateLimiter?.check("__global__");
     this.rateLimiter.check(input.clientKey);
     const url = validateUrl(input.url, { maxLength: this.maxUrlLength });
 
     const existing = await this.repo.findByUrl(url);
-    if (existing) return existing;
+    if (existing) return { ...existing, reused: true };
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       const code = this.codeGenerator.generate();
       try {
-        return await this.repo.save({ code, url });
+        const saved = await this.repo.save({ code, url });
+        return { ...saved, reused: false };
       } catch (err) {
         if (err instanceof CodeCollisionError) continue;
         throw err;

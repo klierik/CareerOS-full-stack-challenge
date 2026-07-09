@@ -2,12 +2,26 @@ import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "~/components/ui/card";
 
-/** Displays a freshly created short link with a copy-to-clipboard action. */
-export function ShortLinkResult({ shortUrl }: { shortUrl: string }) {
+/** Displays a short link with a copy-to-clipboard action. When `reused` is true
+ *  the URL already existed and the pre-existing link is shown. */
+export function ShortLinkResult({
+  shortUrl,
+  reused = false,
+}: {
+  shortUrl: string;
+  reused?: boolean;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Your short link</CardTitle>
+        <CardTitle className="text-base">
+          {reused ? "Existing short link" : "Your short link"}
+        </CardTitle>
+        {reused && (
+          <p className="text-sm text-muted-foreground">
+            This URL was shortened before — here’s the existing link.
+          </p>
+        )}
       </CardHeader>
       <CardContent className="flex items-center justify-between gap-3">
         <a

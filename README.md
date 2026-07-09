@@ -38,6 +38,18 @@ docker-compose up --build
 Open `http://localhost:3300`. Postgres runs as a compose service with a named
 volume, so shortened links and click stats survive restarts.
 
+Convenience scripts (wrap `docker-compose`):
+
+```bash
+pnpm docker:up        # build + start (detached)
+pnpm docker:start     # start existing containers (no rebuild)
+pnpm docker:stop      # stop containers (keep them + the data volume)
+pnpm docker:restart   # restart containers
+pnpm docker:rebuild   # rebuild image + recreate containers
+pnpm docker:down      # stop and remove containers (data volume persists)
+pnpm docker:logs      # follow logs
+```
+
 ## Testing
 
 ```bash

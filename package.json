@@ -9,6 +9,13 @@
     "test": "turbo test",
     "db:up": "docker run --rm -d --name url-shortener-db -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=urlshortener -p 5432:5432 postgres:16-alpine",
     "db:down": "docker rm -f url-shortener-db",
+    "docker:up": "docker-compose up --build -d",
+    "docker:start": "docker-compose up -d",
+    "docker:stop": "docker-compose stop",
+    "docker:restart": "docker-compose restart",
+    "docker:rebuild": "docker-compose up --build -d --force-recreate",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
     "clean": "turbo run clean && rm -rf .turbo",
     "clean:deep": "pnpm run clean && pnpm -r exec rm -rf node_modules && rm -rf node_modules"
   },

@@ -5,9 +5,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  Link,
 } from "react-router";
+import { Toaster } from "sonner";
 
 import type { Route } from "./+types/root";
+import { SiteHeader } from "./components/layout/site-header";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -25,15 +28,16 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body className="min-h-screen">
         {children}
+        <Toaster theme="dark" richColors position="top-center" />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -42,34 +46,39 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <SiteHeader />
+      <main>
+        <Outlet />
+      </main>
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
+  let title = "Something went wrong";
+  let detail = "An unexpected error occurred.";
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
+    if (error.status === 404) {
+      title = "404 — Link not found";
+      detail = "That short link doesn’t exist or has been removed.";
+    } else {
+      title = `${error.status}`;
+      detail = error.statusText || detail;
+    }
+  } else if (import.meta.env.DEV && error instanceof Error) {
+    detail = error.message;
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-24 text-center">
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="text-muted-foreground">{detail}</p>
+      <Link to="/" className="text-sm underline underline-offset-4">
+        Back to home
+      </Link>
+    </div>
   );
 }

@@ -10,6 +10,11 @@
       "persistent": true
     },
     "typecheck": {},
+    "lint": {},
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "clean": {
       "cache": false
     }

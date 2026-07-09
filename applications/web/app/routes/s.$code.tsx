@@ -1,15 +1,21 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/s.$code";
-import { shortenedUrls } from "@url-shortener/engine";
+import { getService, ensureMigrated } from "~/lib/services.server";
+import { CodeNotFoundError } from "@url-shortener/engine";
 
-export function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
+  await ensureMigrated();
   const { code } = params;
-
-  const url = shortenedUrls.get(code);
-
-  if (!url) {
-    throw new Response("Not Found", { status: 404 });
+  try {
+    const url = await getService().resolve(code, {
+      referrer: request.headers.get("referer"),
+      userAgent: request.headers.get("user-agent"),
+    });
+    return redirect(url);
+  } catch (err) {
+    if (err instanceof CodeNotFoundError) {
+      throw new Response("Not Found", { status: 404 });
+    }
+    throw err;
   }
-
-  return redirect(url);
 }

@@ -1,0 +1,13 @@
+node_modules
+**/dist
+**/build
+**/.react-router
+**/.turbo
+**/coverage
+pnpm-lock.yaml
+libs/engine/drizzle
+docs/superpowers
+.superpowers
+.history
+.omc
+storybook-static

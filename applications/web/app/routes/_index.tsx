@@ -1,8 +1,14 @@
-import { Form, Link, useActionData, useNavigation } from "react-router";
-import { useEffect, useRef } from "react";
+import { Form, Link, useActionData, useLoaderData, useNavigation } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { Route } from "./+types/_index";
-import { getService, getPublicBaseUrl, ensureMigrated, clientKey } from "~/lib/services.server";
+import {
+  getService,
+  getPublicBaseUrl,
+  getMaxUrlLength,
+  ensureMigrated,
+  clientKey,
+} from "~/lib/services.server";
 import { InvalidUrlError, RateLimitError } from "@url-shortener/engine";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -16,6 +22,36 @@ export function meta(_: Route.MetaArgs) {
 }
 
 type ActionResult = { ok: true; code: string; shortUrl: string } | { ok: false; error: string };
+
+/** Expose the env-driven max URL length to the client for pre-validation. */
+export function loader() {
+  return { maxUrlLength: getMaxUrlLength() };
+}
+
+/**
+ * Client-side URL check for instant feedback on submit. Mirrors the engine's
+ * core rules (parseable, http/https, length). The server re-validates
+ * authoritatively (including SSRF host blocking) — this is UX, not security.
+ * `maxLength` comes from the loader (env `MAX_URL_LENGTH`), keeping client and
+ * server bounded by the same value. Returns an error message, or null when valid.
+ */
+export function validateUrlValue(value: string, maxLength: number): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "URL is required";
+  if (trimmed.length > maxLength) {
+    return `URL is too long (max ${maxLength} characters)`;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return "Please enter a valid URL";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return "Only http and https URLs are allowed";
+  }
+  return null;
+}
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionResult> {
   await ensureMigrated();
@@ -35,16 +71,35 @@ export default function Index() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
+  const { maxUrlLength } = useLoaderData<typeof loader>();
   const formRef = useRef<HTMLFormElement>(null);
+  const [clientError, setClientError] = useState<string | null>(null);
 
   useEffect(() => {
     if (actionData?.ok) {
       toast.success("Short link created");
       formRef.current?.reset();
+      setClientError(null);
     } else if (actionData && !actionData.ok) {
       toast.error(actionData.error);
     }
   }, [actionData]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const input = event.currentTarget.elements.namedItem("url");
+    const value = input instanceof HTMLInputElement ? input.value : "";
+    const error = validateUrlValue(value, maxUrlLength);
+    if (error) {
+      event.preventDefault();
+      setClientError(error);
+      toast.error(error);
+    } else {
+      setClientError(null);
+    }
+  }
+
+  // Client error takes precedence; otherwise show the server's error.
+  const errorMessage = clientError ?? (actionData && !actionData.ok ? actionData.error : null);
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-xl flex-col justify-center gap-6 px-4 py-16">
@@ -59,22 +114,32 @@ export default function Index() {
           <CardDescription>Only http and https links are supported.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Form ref={formRef} method="post" className="flex flex-col gap-3 sm:flex-row">
+          <Form
+            ref={formRef}
+            method="post"
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-3 sm:flex-row"
+          >
             <Input
-              type="url"
+              type="text"
+              inputMode="url"
               name="url"
               placeholder="https://example.com/very/long/path"
-              required
+              autoComplete="url"
               aria-label="URL to shorten"
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? "url-error" : undefined}
+              onChange={() => setClientError(null)}
               className="flex-1"
             />
             <Button type="submit" disabled={submitting}>
               {submitting ? "Shortening…" : "Shorten"}
             </Button>
           </Form>
-          {actionData && !actionData.ok && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {actionData.error}
+          {errorMessage && (
+            <p id="url-error" role="alert" className="mt-3 text-sm text-destructive">
+              {errorMessage}
             </p>
           )}
         </CardContent>

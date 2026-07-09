@@ -43,6 +43,11 @@ export function getPublicBaseUrl(): string {
   return `${getConfig().publicUrl.replace(/\/$/, "")}/s`;
 }
 
+/** Max URL length (env `MAX_URL_LENGTH`), exposed so the client can pre-validate. */
+export function getMaxUrlLength(): number {
+  return getConfig().maxUrlLength;
+}
+
 /** Run DB migrations exactly once per process. */
 export function ensureMigrated(): Promise<void> {
   if (!migrated) migrated = runMigrations(getConfig().databaseUrl);

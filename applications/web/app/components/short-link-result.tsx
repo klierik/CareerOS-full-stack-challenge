@@ -30,9 +30,16 @@ function CopyButton({ value }: { value: string }) {
       type="button"
       variant="outline"
       size="sm"
-      onClick={() => {
-        navigator.clipboard?.writeText(value);
-        toast.success("Copied to clipboard");
+      onClick={async () => {
+        try {
+          if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
+          await navigator.clipboard.writeText(value);
+          toast.success("Copied to clipboard");
+        } catch {
+          // Clipboard can fail in non-secure contexts / older browsers — don't
+          // claim success we didn't achieve.
+          toast.error("Couldn't copy — select and copy the link manually");
+        }
       }}
     >
       Copy

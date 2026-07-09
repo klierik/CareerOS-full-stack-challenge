@@ -44,10 +44,14 @@ export function ShortenForm({
   maxUrlLength,
   submitting,
   result,
+  onDirty,
 }: {
   maxUrlLength: number;
   submitting: boolean;
   result?: ActionResult;
+  /** Called when the user edits the field or (re)submits — lets the parent
+   *  hide a stale previous result so it doesn't linger next to a new error. */
+  onDirty?: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [clientError, setClientError] = useState<string | null>(null);
@@ -63,13 +67,14 @@ export function ShortenForm({
   }, [result]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    onDirty?.();
     const input = event.currentTarget.elements.namedItem("url");
     const value = input instanceof HTMLInputElement ? input.value : "";
     const error = validateUrlValue(value, maxUrlLength);
     if (error) {
       event.preventDefault();
       setClientError(error);
-      toast.error(error);
+      // toast.error(error);
     } else {
       setClientError(null);
     }
@@ -101,7 +106,10 @@ export function ShortenForm({
             aria-label="URL to shorten"
             aria-invalid={errorMessage ? true : undefined}
             aria-describedby={errorMessage ? "url-error" : undefined}
-            onChange={() => setClientError(null)}
+            onChange={() => {
+              setClientError(null);
+              onDirty?.();
+            }}
             className="flex-1"
           />
           <Button type="submit" disabled={submitting}>

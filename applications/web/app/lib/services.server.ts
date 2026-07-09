@@ -9,19 +9,38 @@ import {
   type AppConfig,
 } from "@url-shortener/engine";
 
+// Pool type comes from the engine's factory so the web layer never imports `pg`
+// directly (keeps the `@url-shortener/engine`-only import boundary).
+type DbPool = ReturnType<typeof createDb>["pool"];
+
 let config: AppConfig | null = null;
 let service: UrlShortenerService | null = null;
+let pool: DbPool | null = null;
 let migrated: Promise<void> | null = null;
+let shutdownRegistered = false;
 
 function getConfig(): AppConfig {
   if (!config) config = loadConfig();
   return config;
 }
 
+/** Close the DB pool once on process termination (graceful shutdown). */
+function registerShutdown(): void {
+  if (shutdownRegistered) return;
+  shutdownRegistered = true;
+  const close = () => {
+    void pool?.end().catch(() => {});
+  };
+  process.once("SIGTERM", close);
+  process.once("SIGINT", close);
+}
+
 export function getService(): UrlShortenerService {
   if (service) return service;
   const cfg = getConfig();
-  const { db } = createDb(cfg.databaseUrl);
+  const { db, pool: dbPool } = createDb(cfg.databaseUrl);
+  pool = dbPool;
+  registerShutdown();
   const repo = new DrizzleUrlRepository(db);
   const codeGenerator = createCodeGenerator({ length: cfg.code.length });
   const rateLimiter = createInMemoryRateLimiter(cfg.rateLimit);
@@ -48,9 +67,18 @@ export function getMaxUrlLength(): number {
   return getConfig().maxUrlLength;
 }
 
-/** Run DB migrations exactly once per process. */
+/**
+ * Run DB migrations exactly once per process. A *failed* run (e.g. the DB isn't
+ * ready yet) resets the cache so the next request retries, instead of caching a
+ * rejected promise and serving 500s until the process restarts.
+ */
 export function ensureMigrated(): Promise<void> {
-  if (!migrated) migrated = runMigrations(getConfig().databaseUrl);
+  if (!migrated) {
+    migrated = runMigrations(getConfig().databaseUrl).catch((err) => {
+      migrated = null;
+      throw err;
+    });
+  }
   return migrated;
 }
 

@@ -1,4 +1,5 @@
 import { Link, useActionData, useLoaderData, useNavigation } from "react-router";
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/_index";
 import {
   getService,
@@ -43,6 +44,14 @@ export default function Index() {
   const submitting = navigation.state === "submitting";
   const { maxUrlLength } = useLoaderData<typeof loader>();
 
+  // Show the result only for the latest successful submit. A client-blocked or
+  // edited resubmit sets `dirty`, hiding the stale card so it can't linger next
+  // to a fresh validation error.
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (actionData?.ok) setDirty(false);
+  }, [actionData]);
+
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-xl flex-col justify-center gap-6 px-4 py-16">
       <div className="space-y-2 text-center">
@@ -50,9 +59,14 @@ export default function Index() {
         <p className="text-muted-foreground">Paste a long URL and get a short, shareable link.</p>
       </div>
 
-      <ShortenForm maxUrlLength={maxUrlLength} submitting={submitting} result={actionData} />
+      <ShortenForm
+        maxUrlLength={maxUrlLength}
+        submitting={submitting}
+        result={actionData}
+        onDirty={() => setDirty(true)}
+      />
 
-      {actionData?.ok && <ShortLinkResult shortUrl={actionData.shortUrl} />}
+      {actionData?.ok && !dirty && <ShortLinkResult shortUrl={actionData.shortUrl} />}
 
       <p className="text-center text-sm text-muted-foreground">
         <Link to="/urls" className="underline underline-offset-4">

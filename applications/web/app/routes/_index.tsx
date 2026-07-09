@@ -47,7 +47,7 @@ export default function Index() {
   }, [actionData]);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-16">
+    <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-xl flex-col justify-center gap-6 px-4 py-16">
       <div className="space-y-2 text-center">
         <h1 className="text-3xl font-semibold tracking-tight">URL Shortener</h1>
         <p className="text-muted-foreground">Paste a long URL and get a short, shareable link.</p>

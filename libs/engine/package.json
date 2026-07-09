@@ -17,11 +17,15 @@
   },
   "devDependencies": {
     "@types/node": "^22.19.7",
+    "@types/pg": "^8.20.0",
+    "drizzle-kit": "^0.31.10",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "drizzle-orm": "^0.44.7",
     "nanoid": "^5.1.16",
+    "pg": "^8.22.0",
     "zod": "^4.4.3"
   }
 }

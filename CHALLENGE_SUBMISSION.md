@@ -43,6 +43,12 @@ data survives restarts (the original module-level `Map` did not).
 
 **Security** — rate limiting on the shorten action, strict URL/SSRF
 validation, max-length enforcement, and dedup of previously-shortened URLs.
+Rate limiting defaults to a global request ceiling (`RATE_LIMIT_GLOBAL_CAPACITY`)
+that applies regardless of proxy setup, because `x-forwarded-for`/`x-real-ip`
+are client-spoofable and the shipped Docker deployment has no fronting proxy
+to sanitize them. Per-client (per-IP) limiting is opt-in via `TRUST_PROXY=true`
+and should only be enabled behind a trusted reverse proxy that sets those
+headers itself.
 
 **Testing** — Vitest across the engine (unit tests for the code generator,
 validator, rate limiter, service), the Drizzle repository (against pg-mem),
@@ -68,6 +74,10 @@ inversion) so each concern is independently testable and swappable.
 - Harden the dedup check against a TOCTOU race with a DB-level unique
   constraint on the source URL.
 - Move SSRF protection from a denylist to an allowlist-based approach.
+- Redis-backed distributed rate limiting (the current in-memory token
+  bucket doesn't share state across multiple app instances) and a more
+  robust proxy-aware IP strategy (e.g. a configurable trusted-hop count for
+  parsing `X-Forwarded-For` chains behind multiple proxies/load balancers).
 
 ## AI Usage
 

@@ -67,6 +67,24 @@ describe("UrlShortenerService.shorten", () => {
     ).rejects.toThrow(RateLimitError);
   });
 
+  it("enforces a global ceiling across different client keys", async () => {
+    const repo = new InMemoryUrlRepository();
+    const rateLimiter = createInMemoryRateLimiter({ capacity: 100, windowMs: 60_000 });
+    const globalRateLimiter = createInMemoryRateLimiter({ capacity: 2, windowMs: 60_000 });
+    const service = new UrlShortenerService({
+      repo,
+      codeGenerator: fixedGenerator("code1", "code2", "code3"),
+      rateLimiter,
+      globalRateLimiter,
+    });
+
+    await service.shorten({ url: "https://a.com", clientKey: "ip-1" });
+    await service.shorten({ url: "https://b.com", clientKey: "ip-2" });
+    await expect(
+      service.shorten({ url: "https://c.com", clientKey: "ip-3" })
+    ).rejects.toThrow(RateLimitError);
+  });
+
   it("retries on code collision then succeeds", async () => {
     const { repo, service } = build({
       codeGenerator: fixedGenerator("taken", "fresh"),

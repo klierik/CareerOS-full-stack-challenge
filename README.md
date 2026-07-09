@@ -43,3 +43,16 @@ volume, so shortened links and click stats survive restarts.
 ```bash
 pnpm test        # all packages (engine unit + repo integration + web routes)
 ```
+
+## Security note: rate limiting
+
+By default (no fronting proxy, e.g. the shipped `docker-compose up`), the
+shorten endpoint is protected by a **global request ceiling**
+(`RATE_LIMIT_GLOBAL_CAPACITY`, default 60/window) shared by all clients. This
+is deliberate: `x-forwarded-for` / `x-real-ip` are client-controlled headers,
+so trusting them without a real proxy in front would let an attacker spoof a
+fresh IP per request and bypass per-client limiting entirely.
+
+Per-client (per-IP) rate limiting is only enabled when `TRUST_PROXY=true`,
+and should only be set when the app is deployed behind a trusted reverse
+proxy that sets (and overwrites) those headers.

@@ -10,6 +10,7 @@ export class UrlShortenerService {
   private readonly repo: UrlRepository;
   private readonly codeGenerator: CodeGenerator;
   private readonly rateLimiter: RateLimiter;
+  private readonly globalRateLimiter?: RateLimiter;
   private readonly maxRetries: number;
   private readonly maxUrlLength: number;
 
@@ -17,17 +18,20 @@ export class UrlShortenerService {
     repo: UrlRepository;
     codeGenerator: CodeGenerator;
     rateLimiter: RateLimiter;
+    globalRateLimiter?: RateLimiter;
     maxRetries?: number;
     maxUrlLength?: number;
   }) {
     this.repo = deps.repo;
     this.codeGenerator = deps.codeGenerator;
     this.rateLimiter = deps.rateLimiter;
+    this.globalRateLimiter = deps.globalRateLimiter;
     this.maxRetries = deps.maxRetries ?? 5;
     this.maxUrlLength = deps.maxUrlLength ?? MAX_URL_LENGTH;
   }
 
   async shorten(input: { url: unknown; clientKey: string }): Promise<ShortenedUrl> {
+    this.globalRateLimiter?.check("__global__");
     this.rateLimiter.check(input.clientKey);
     const url = validateUrl(input.url, { maxLength: this.maxUrlLength });
 

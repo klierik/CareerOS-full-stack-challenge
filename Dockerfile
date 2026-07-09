@@ -21,6 +21,7 @@ COPY --from=build /app/applications/web/node_modules ./applications/web/node_mod
 COPY --from=build /app/libs/engine/node_modules ./libs/engine/node_modules
 COPY --from=build /app/applications/web/build ./applications/web/build
 COPY libs/engine/src ./libs/engine/src
+COPY --from=build /app/libs/engine/drizzle ./libs/engine/drizzle
 COPY applications/web/package.json ./applications/web/
 COPY libs/engine/package.json ./libs/engine/
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./

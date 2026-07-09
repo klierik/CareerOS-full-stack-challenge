@@ -17,6 +17,7 @@ export default tseslint.config(
       "**/.react-router/**",
       "**/coverage/**",
       "**/.turbo/**",
+      "**/storybook-static/**",
       "libs/engine/drizzle/**",
     ],
   },

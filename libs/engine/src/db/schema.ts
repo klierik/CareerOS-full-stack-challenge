@@ -18,5 +18,5 @@ export const clicks = pgTable(
     referrer: text("referrer"),
     userAgent: text("user_agent"),
   },
-  (table) => [index("clicks_url_id_idx").on(table.urlId)]
+  (table) => [index("clicks_url_id_idx").on(table.urlId)],
 );

@@ -6,6 +6,7 @@
     "build": "react-router build",
     "clean": "rm -rf build .react-router .turbo",
     "dev": "react-router dev",
+    "lint": "eslint .",
     "start": "react-router-serve ./build/server/index.js",
     "test": "vitest run",
     "typecheck": "react-router typegen && tsc"

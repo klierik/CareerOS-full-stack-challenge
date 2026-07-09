@@ -2,22 +2,11 @@ import { Form, Link, useActionData, useNavigation } from "react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import type { Route } from "./+types/_index";
-import {
-  getService,
-  getPublicBaseUrl,
-  ensureMigrated,
-  clientKey,
-} from "~/lib/services.server";
+import { getService, getPublicBaseUrl, ensureMigrated, clientKey } from "~/lib/services.server";
 import { InvalidUrlError, RateLimitError } from "@url-shortener/engine";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "~/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "~/components/ui/card";
 
 export function meta(_: Route.MetaArgs) {
   return [
@@ -26,9 +15,7 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
-type ActionResult =
-  | { ok: true; code: string; shortUrl: string }
-  | { ok: false; error: string };
+type ActionResult = { ok: true; code: string; shortUrl: string } | { ok: false; error: string };
 
 export async function action({ request }: Route.ActionArgs): Promise<ActionResult> {
   await ensureMigrated();

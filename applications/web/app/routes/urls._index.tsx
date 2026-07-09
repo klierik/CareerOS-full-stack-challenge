@@ -10,13 +10,7 @@ import {
   TableCell,
 } from "~/components/ui/table";
 import { Badge } from "~/components/ui/badge";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "~/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "~/components/ui/card";
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Links & stats · URL Shortener" }];
@@ -43,12 +37,18 @@ export default function UrlsIndex({ loaderData }: Route.ComponentProps) {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">All shortened URLs</CardTitle>
-          <CardDescription>{items.length} link{items.length === 1 ? "" : "s"}</CardDescription>
+          <CardDescription>
+            {items.length} link{items.length === 1 ? "" : "s"}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No links yet. <Link to="/" className="underline underline-offset-4">Create one</Link>.
+              No links yet.{" "}
+              <Link to="/" className="underline underline-offset-4">
+                Create one
+              </Link>
+              .
             </p>
           ) : (
             <Table>

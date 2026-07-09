@@ -33,7 +33,7 @@ describe("s.$code loader", () => {
   it("throws a 404 Response for unknown codes", async () => {
     resolve.mockRejectedValue(new CodeNotFoundError());
     await expect(
-      loader({ request: req(), params: { code: "nope" } } as never)
+      loader({ request: req(), params: { code: "nope" } } as never),
     ).rejects.toMatchObject({ status: 404 });
   });
 });

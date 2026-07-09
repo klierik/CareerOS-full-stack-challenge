@@ -22,7 +22,7 @@ describe("InMemoryUrlRepository", () => {
     const repo = new InMemoryUrlRepository();
     await repo.save({ code: "dup", url: "https://a.com" });
     await expect(repo.save({ code: "dup", url: "https://b.com" })).rejects.toThrow(
-      CodeCollisionError
+      CodeCollisionError,
     );
   });
 

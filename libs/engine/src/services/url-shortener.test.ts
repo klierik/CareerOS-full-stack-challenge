@@ -54,17 +54,17 @@ describe("UrlShortenerService.shorten", () => {
 
   it("rejects invalid urls", async () => {
     const { service } = build();
-    await expect(
-      service.shorten({ url: "javascript:alert(1)", clientKey: "ip" })
-    ).rejects.toThrow(InvalidUrlError);
+    await expect(service.shorten({ url: "javascript:alert(1)", clientKey: "ip" })).rejects.toThrow(
+      InvalidUrlError,
+    );
   });
 
   it("enforces the rate limit", async () => {
     const { service } = build({ capacity: 1 });
     await service.shorten({ url: "https://a.com", clientKey: "ip" });
-    await expect(
-      service.shorten({ url: "https://b.com", clientKey: "ip" })
-    ).rejects.toThrow(RateLimitError);
+    await expect(service.shorten({ url: "https://b.com", clientKey: "ip" })).rejects.toThrow(
+      RateLimitError,
+    );
   });
 
   it("enforces a global ceiling across different client keys", async () => {
@@ -80,9 +80,9 @@ describe("UrlShortenerService.shorten", () => {
 
     await service.shorten({ url: "https://a.com", clientKey: "ip-1" });
     await service.shorten({ url: "https://b.com", clientKey: "ip-2" });
-    await expect(
-      service.shorten({ url: "https://c.com", clientKey: "ip-3" })
-    ).rejects.toThrow(RateLimitError);
+    await expect(service.shorten({ url: "https://c.com", clientKey: "ip-3" })).rejects.toThrow(
+      RateLimitError,
+    );
   });
 
   it("retries on code collision then succeeds", async () => {
@@ -100,9 +100,9 @@ describe("UrlShortenerService.shorten", () => {
       maxRetries: 2,
     });
     await repo.save({ code: "x", url: "https://other.com" });
-    await expect(
-      service.shorten({ url: "https://new.com", clientKey: "ip" })
-    ).rejects.toThrow(CodeCollisionError);
+    await expect(service.shorten({ url: "https://new.com", clientKey: "ip" })).rejects.toThrow(
+      CodeCollisionError,
+    );
   });
 });
 

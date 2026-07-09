@@ -16,7 +16,10 @@ function isBlockedIpv4(a: number, b: number): boolean {
 }
 
 function isBlockedHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  const host = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
   if (host === "localhost" || host.endsWith(".internal")) return true;
   if (host === "0.0.0.0") return true;
 
@@ -42,18 +45,10 @@ function isBlockedHost(hostname: string): boolean {
   return false;
 }
 
-export function validateUrl(
-  input: unknown,
-  opts?: { maxLength?: number }
-): string {
+export function validateUrl(input: unknown, opts?: { maxLength?: number }): string {
   const maxLength = opts?.maxLength ?? MAX_URL_LENGTH;
 
-  const parsed = z
-    .string()
-    .trim()
-    .min(1)
-    .max(maxLength)
-    .safeParse(input);
+  const parsed = z.string().trim().min(1).max(maxLength).safeParse(input);
   if (!parsed.success) {
     throw new InvalidUrlError("URL is required and must be under the length limit");
   }

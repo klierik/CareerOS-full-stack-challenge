@@ -19,10 +19,7 @@ import { createDb } from "./client";
  * `applications/web`, with migrations copied to `libs/engine/drizzle`).
  */
 function resolveMigrationsFolder(): string {
-  const fromSource = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../drizzle"
-  );
+  const fromSource = resolve(dirname(fileURLToPath(import.meta.url)), "../../drizzle");
   if (existsSync(fromSource)) return fromSource;
 
   const fromCwd = resolve(process.cwd(), "../../libs/engine/drizzle");

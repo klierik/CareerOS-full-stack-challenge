@@ -8,10 +8,7 @@ function req(headers: Record<string, string>) {
 
 describe("deriveClientKey", () => {
   it("uses the first hop of x-forwarded-for when trustProxy is true", () => {
-    const key = deriveClientKey(
-      req({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }),
-      true
-    );
+    const key = deriveClientKey(req({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }), true);
     expect(key).toBe("1.2.3.4");
   });
 
@@ -26,10 +23,7 @@ describe("deriveClientKey", () => {
   });
 
   it("ignores a spoofed x-forwarded-for header when trustProxy is false", () => {
-    const key = deriveClientKey(
-      req({ "x-forwarded-for": "6.6.6.6" }),
-      false
-    );
+    const key = deriveClientKey(req({ "x-forwarded-for": "6.6.6.6" }), false);
     expect(key).toBe("__noproxy__");
   });
 });

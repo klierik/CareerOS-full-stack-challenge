@@ -10,8 +10,12 @@ export function SiteHeader() {
           Shortly
         </Link>
         <nav className="flex items-center gap-4 text-sm text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">Home</Link>
-          <Link to="/urls" className="hover:text-foreground">Links</Link>
+          <Link to="/" className="hover:text-foreground">
+            Home
+          </Link>
+          <Link to="/urls" className="hover:text-foreground">
+            Links
+          </Link>
         </nav>
       </div>
     </header>

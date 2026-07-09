@@ -4,9 +4,7 @@ import { InvalidUrlError } from "../domain/errors";
 
 describe("validateUrl", () => {
   it("accepts a normal https URL and returns it trimmed", () => {
-    expect(validateUrl("  https://example.com/path?q=1  ")).toBe(
-      "https://example.com/path?q=1"
-    );
+    expect(validateUrl("  https://example.com/path?q=1  ")).toBe("https://example.com/path?q=1");
   });
 
   it("accepts http", () => {

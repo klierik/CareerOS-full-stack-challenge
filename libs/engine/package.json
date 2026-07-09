@@ -21,6 +21,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "nanoid": "^5.1.16"
+    "nanoid": "^5.1.16",
+    "zod": "^4.4.3"
   }
 }

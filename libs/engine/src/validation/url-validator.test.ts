@@ -33,6 +33,9 @@ describe("validateUrl", () => {
     ["ipv4-mapped ipv6 loopback", "http://[::ffff:127.0.0.1]/x"],
     ["ipv6 link-local", "http://[fe80::1]/x"],
     ["ipv6 unique-local", "http://[fd00::1]/x"],
+    ["trailing-dot localhost", "http://localhost./x"],
+    ["trailing-dot loopback", "http://127.0.0.1./x"],
+    ["trailing-dot internal", "http://foo.internal./x"],
   ])("rejects %s", (_label, value) => {
     expect(() => validateUrl(value as unknown)).toThrow(InvalidUrlError);
   });

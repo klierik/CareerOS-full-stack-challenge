@@ -16,7 +16,7 @@ function isBlockedIpv4(a: number, b: number): boolean {
 }
 
 function isBlockedHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (host === "localhost" || host.endsWith(".internal")) return true;
   if (host === "0.0.0.0") return true;
 

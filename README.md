@@ -22,11 +22,12 @@ url-shortener/
 
 ```bash
 pnpm install
-cp .env.example .env
-pnpm dev
+cp .env.example .env          # PUBLIC_URL + DATABASE_URL
+pnpm db:up                    # start a local Postgres on :5432 (Docker)
+pnpm dev                      # web on http://localhost:5173
 ```
 
-Open `http://localhost:5173`
+Open `http://localhost:5173`. Migrations run automatically on the first request.
 
 ## Docker Setup
 
@@ -34,4 +35,11 @@ Open `http://localhost:5173`
 docker-compose up --build
 ```
 
-Open `http://localhost:3000`
+Open `http://localhost:3300`. Postgres runs as a compose service with a named
+volume, so shortened links and click stats survive restarts.
+
+## Testing
+
+```bash
+pnpm test        # all packages (engine unit + repo integration + web routes)
+```

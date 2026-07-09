@@ -9,8 +9,7 @@ import {
   clientKey,
 } from "~/lib/services.server";
 import { InvalidUrlError, RateLimitError } from "@url-shortener/engine";
-import { ShortenForm, type ActionResult } from "~/features/url-shortener/shorten-form";
-import { ShortLinkResult } from "~/features/url-shortener/short-link-result";
+import { ShortenForm, ShortLinkResult, type ActionResult } from "~/features/url-shortener";
 
 export function meta(_: Route.MetaArgs) {
   return [

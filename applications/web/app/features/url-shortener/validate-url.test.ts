@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MAX_URL_LENGTH } from "@url-shortener/engine";
-import { validateUrlValue } from "./shorten-form";
+import { validateUrlValue } from "./validate-url";
 
 describe("validateUrlValue (client-side)", () => {
   // Canonical default from the engine (single source of truth), not a magic

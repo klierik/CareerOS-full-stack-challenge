@@ -3,7 +3,7 @@ import type { RateLimiter } from "../ports/rate-limiter";
 import type { CodeGenerator } from "../code/code-generator";
 import type { ShortenedUrl, UrlWithStats } from "../domain/shortened-url";
 import type { ClickInput } from "../domain/click";
-import { CodeCollisionError, CodeNotFoundError } from "../domain/errors";
+import { CodeCollisionError, CodeNotFoundError, UrlConflictError } from "../domain/errors";
 import { MAX_URL_LENGTH, validateUrl } from "../validation/url-validator";
 
 /**
@@ -43,6 +43,7 @@ export class UrlShortenerService {
     this.rateLimiter.check(input.clientKey);
     const url = validateUrl(input.url, { maxLength: this.maxUrlLength });
 
+    // Fast path: already shortened → return the existing code (indexed lookup).
     const existing = await this.repo.findByUrl(url);
     if (existing) return { ...existing, reused: true };
 
@@ -52,7 +53,16 @@ export class UrlShortenerService {
         const saved = await this.repo.save({ code, url });
         return { ...saved, reused: false };
       } catch (err) {
+        // Code collided — try a new code.
         if (err instanceof CodeCollisionError) continue;
+        // Lost a dedup race: a concurrent request saved this URL between our
+        // findByUrl and save. The DB's unique constraint rejected the duplicate;
+        // re-read and return the winner's code as a reuse.
+        if (err instanceof UrlConflictError) {
+          const winner = await this.repo.findByUrl(url);
+          if (winner) return { ...winner, reused: true };
+          continue;
+        }
         throw err;
       }
     }

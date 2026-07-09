@@ -6,6 +6,7 @@ export {
   CodeNotFoundError,
   RateLimitError,
   CodeCollisionError,
+  UrlConflictError,
 } from "./domain/errors";
 
 // Ports

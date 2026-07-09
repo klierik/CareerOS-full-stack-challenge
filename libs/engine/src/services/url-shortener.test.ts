@@ -7,8 +7,11 @@ import {
   CodeNotFoundError,
   InvalidUrlError,
   RateLimitError,
+  UrlConflictError,
 } from "../domain/errors";
 import type { CodeGenerator } from "../code/code-generator";
+import type { UrlRepository } from "../ports/url-repository";
+import type { ShortenedUrl } from "../domain/shortened-url";
 
 function fixedGenerator(...codes: string[]): CodeGenerator {
   const queue = [...codes];
@@ -106,6 +109,36 @@ describe("UrlShortenerService.shorten", () => {
     await expect(service.shorten({ url: "https://new.com", clientKey: "ip" })).rejects.toThrow(
       CodeCollisionError,
     );
+  });
+
+  it("recovers from a lost dedup race and returns the winner's code as reused", async () => {
+    // Simulate: findByUrl misses (the other request hasn't committed yet), our
+    // save loses the race and hits the url unique constraint (UrlConflictError),
+    // and the re-read then finds the winner's row.
+    const winner: ShortenedUrl = {
+      id: "w1",
+      code: "winner",
+      url: "https://race.com",
+      createdAt: new Date(),
+    };
+    let findCalls = 0;
+    const repo: UrlRepository = {
+      findByUrl: async () => (findCalls++ === 0 ? null : winner),
+      save: async () => {
+        throw new UrlConflictError();
+      },
+      findByCode: async () => null,
+      listWithStats: async () => [],
+      recordClick: async () => {},
+    };
+    const service = new UrlShortenerService({
+      repo,
+      codeGenerator: fixedGenerator("mine"),
+      rateLimiter: createInMemoryRateLimiter({ capacity: 100, windowMs: 60_000 }),
+    });
+    const result = await service.shorten({ url: "https://race.com", clientKey: "ip" });
+    expect(result.code).toBe("winner");
+    expect(result.reused).toBe(true);
   });
 });
 

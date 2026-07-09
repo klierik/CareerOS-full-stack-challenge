@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DrizzleUrlRepository } from "./drizzle-url-repository";
 import { createTestDb } from "./test-db";
-import { CodeCollisionError } from "../domain/errors";
+import { CodeCollisionError, UrlConflictError } from "../domain/errors";
 
 function build() {
   const { db } = createTestDb();
@@ -28,6 +28,14 @@ describe("DrizzleUrlRepository", () => {
     await repo.save({ code: "dup", url: "https://a.com" });
     await expect(repo.save({ code: "dup", url: "https://b.com" })).rejects.toThrow(
       CodeCollisionError,
+    );
+  });
+
+  it("maps duplicate url to UrlConflictError", async () => {
+    const repo = build();
+    await repo.save({ code: "aaa", url: "https://same.com" });
+    await expect(repo.save({ code: "bbb", url: "https://same.com" })).rejects.toThrow(
+      UrlConflictError,
     );
   });
 

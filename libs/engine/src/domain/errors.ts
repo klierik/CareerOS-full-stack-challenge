@@ -25,3 +25,15 @@ export class CodeCollisionError extends Error {
     this.name = "CodeCollisionError";
   }
 }
+
+/**
+ * Thrown by the repository when saving a URL that already exists (unique
+ * constraint on `url`). Signals a lost dedup race — the caller should re-read
+ * the existing row rather than retry with a new code.
+ */
+export class UrlConflictError extends Error {
+  constructor(message = "URL already shortened") {
+    super(message);
+    this.name = "UrlConflictError";
+  }
+}

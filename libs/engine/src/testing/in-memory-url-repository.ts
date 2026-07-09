@@ -1,7 +1,7 @@
 import type { UrlRepository } from "../ports/url-repository";
 import type { ShortenedUrl, UrlWithStats } from "../domain/shortened-url";
 import type { ClickInput } from "../domain/click";
-import { CodeCollisionError } from "../domain/errors";
+import { CodeCollisionError, UrlConflictError } from "../domain/errors";
 
 export class InMemoryUrlRepository implements UrlRepository {
   private urls: ShortenedUrl[] = [];
@@ -9,6 +9,11 @@ export class InMemoryUrlRepository implements UrlRepository {
   private seq = 0;
 
   async save(input: { code: string; url: string }): Promise<ShortenedUrl> {
+    // Mirror the DB's unique constraints (url checked first, like the Drizzle
+    // adapter's conflict resolution) so tests exercise the same error paths.
+    if (this.urls.some((u) => u.url === input.url)) {
+      throw new UrlConflictError();
+    }
     if (this.urls.some((u) => u.code === input.code)) {
       throw new CodeCollisionError();
     }

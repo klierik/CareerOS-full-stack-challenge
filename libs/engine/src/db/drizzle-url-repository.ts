@@ -4,7 +4,7 @@ import { urls, clicks } from "./schema";
 import type { UrlRepository } from "../ports/url-repository";
 import type { ShortenedUrl, UrlWithStats } from "../domain/shortened-url";
 import type { ClickInput } from "../domain/click";
-import { CodeCollisionError } from "../domain/errors";
+import { CodeCollisionError, UrlConflictError } from "../domain/errors";
 
 function isUniqueViolation(err: unknown): boolean {
   if (typeof err !== "object" || err === null) return false;
@@ -28,8 +28,13 @@ export class DrizzleUrlRepository implements UrlRepository {
         .returning();
       return this.toEntity(row);
     } catch (err) {
-      if (isUniqueViolation(err)) throw new CodeCollisionError();
-      throw err;
+      if (!isUniqueViolation(err)) throw err;
+      // Two unique constraints can fire: `url` (dedup race — someone already
+      // shortened this URL) or `code` (generated code collided). Distinguish by
+      // re-reading — portable across pg and pg-mem without parsing constraint
+      // names. Only runs on the rare conflict path.
+      const existing = await this.findByUrl(input.url);
+      throw existing ? new UrlConflictError() : new CodeCollisionError();
     }
   }
 

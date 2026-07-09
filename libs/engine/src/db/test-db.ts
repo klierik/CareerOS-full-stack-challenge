@@ -10,7 +10,7 @@ export function createTestDb(): { db: Database } {
     create table urls (
       id uuid primary key,
       code text not null unique,
-      url text not null,
+      url varchar(2048) not null unique,
       created_at timestamptz not null default now()
     );
     create table clicks (

@@ -1,96 +1,92 @@
 # Submission
 
-## What I Did
+## Development Process
 
-Refactored a deliberately-flawed in-memory URL shortener into a clean
-ports-&-adapters application.
+A chronological log of how the solution was built, and where AI was used.
 
-**Engine (`@url-shortener/engine`)** — framework-agnostic domain core:
+**1. Initialization.** Started Claude Code and ran `/init` to bootstrap the
+project context.
 
-- Domain entities and typed errors (`InvalidUrlError`, `CodeNotFoundError`,
-  `RateLimitError`, `CodeCollisionError`) that the web layer maps to real HTTP responses.
-- `UrlRepository` port with a Drizzle/Postgres adapter (`DrizzleUrlRepository`)
-  plus an in-memory fake for fast unit tests.
-- `UrlShortenerService` orchestrating shorten / resolve / list, including
-  dedup (return the existing short code for a URL that was already
-  shortened) and click recording.
-- A nanoid-based code generator (62^7 keyspace with collision retry),
-  replacing the original `chars = "abc"`, `length = 2` generator that only
-  had 9 possible codes.
-- A zod-based URL validator: http/https allowlist, SSRF host blocking
-  (private/loopback ranges, including IPv4-mapped IPv6 and trailing-dot
-  hardening), and a max URL length.
-- An in-memory token-bucket rate limiter to protect the shorten endpoint.
-- A zod config loader for environment variables (`PUBLIC_URL`,
-  `DATABASE_URL`).
+**2. Exploration.** Studied the codebase, did the basic setup, and ran the
+app both locally and in Docker to confirm the starting point. Read the
+challenge spec to understand requirements and constraints.
 
-**Web (`applications/web`, React Router v7, SSR)** — thin adapter layer:
+**3. Brainstorming (spec + plan).** Used the
+[superpowers](https://github.com/obra/superpowers) plugin and ran
+`/brainstorm` to produce a design spec and an implementation plan.
 
-- A composition root (`services.server.ts`) wiring the engine's service to
-  the Postgres repository.
-- Home route: shorten `action` with a dark shadcn form, toast feedback, and
-  loading state.
-- `/s/:code` redirect route: records a click and resolves the destination,
-  or throws a clean 404.
-- `/urls` route: a stats table showing every shortened URL and its click
-  count.
-- A dark app shell, header/nav, and a restyled error boundary (replacing the
-  original garish Tailwind styling).
+- **3.1 — Scope.** Given the time box, chose a balanced, production-leaning
+  approach and spread the effort across all six requirement areas: frontend,
+  server communication, persistence, security, code quality, and testing.
+- **3.2 — Postgres over SQLite.** Picked Postgres to avoid `SQLITE_BUSY`
+  contention. SQLite is simpler for this narrow task, but for a real project
+  with a scaling roadmap, choosing Postgres from day one is the stronger call.
+- **3.3 — Domain-oriented layout.** Everything framework-agnostic lives in
+  the engine: entities, the repository interface, the Drizzle adapter, the
+  service, the DB schema, and migrations. The web app is a thin layer —
+  `action`/`loader` call the service and map results to HTTP/UI. This is
+  classic ports & adapters / DDD: an explicit repository, logic testable
+  without React or HTTP, clean architecture, and a small, easy-to-read web
+  layer.
+- **3.4 — UI kit.** Extracted the UI into a dedicated UI kit built on
+  shadcn / Tailwind 4 — a top-tier, well-supported choice with a large
+  community, accessibility out of the box, and easy integration.
 
-**Persistence** — Postgres via Drizzle ORM, with migrations that run
-automatically on first boot (both in dev and inside the Docker image), so
-data survives restarts (the original module-level `Map` did not).
+**4. Error handling, validation, security.**
 
-**Security** — rate limiting on the shorten action, strict URL/SSRF
-validation, max-length enforcement, and dedup of previously-shortened URLs.
-Rate limiting defaults to a global request ceiling (`RATE_LIMIT_GLOBAL_CAPACITY`)
-that applies regardless of proxy setup, because `x-forwarded-for`/`x-real-ip`
-are client-spoofable and the shipped Docker deployment has no fronting proxy
-to sanitize them. Per-client (per-IP) limiting is opt-in via `TRUST_PROXY=true`
-and should only be enabled behind a trusted reverse proxy that sets those
-headers itself.
+- **4.1** — zod for input validation (the standard).
+- **4.2** — SSRF protection blocking local/private addresses.
+- **4.3** — rate limiting.
+- **4.4** — basic typed-error handling.
+- **4.5** — validation at the engine level, plus client-side pre-validation.
 
-**Testing** — Vitest across the engine (unit tests for the code generator,
-validator, rate limiter, service), the Drizzle repository (against pg-mem),
-and the web route loaders/actions, wired into `turbo test` / `pnpm test`.
+**5. Testing & Docker.**
 
-**Docker** — `docker-compose up --build` runs Postgres (named volume) and
-the built web app together, exposed on `http://localhost:3300`.
+- **5.1** — test coverage across web and engine.
+- **5.2** — added a Postgres service + volume + healthcheck to
+  `docker-compose`.
+- **5.3** — migrations generated with drizzle-kit and applied on startup
+  (`migrate.ts` runs before the server boots), so the DB is ready inside the
+  container.
+- **5.4** — Vitest for engine units, the service, the pg-mem repository, and
+  route integration.
 
-I prioritized all six challenge requirement areas — frontend, server
-communication, persistence, security, code quality, and testing — at a
-solid, consistent level rather than over-investing in one area, and kept
-the architecture clean (SOLID/DDD, repository pattern, dependency
-inversion) so each concern is independently testable and swappable.
+**6. Spec + plan produced.**
 
-## What I Would Do With More Time
+- `docs/superpowers/specs/2026-07-09-url-shortener-design.md`
+- `docs/superpowers/plans/2026-07-09-url-shortener.md`
 
-- Denormalized/cached click counters instead of a `COUNT` aggregate on read.
-- Per-link time-series analytics (clicks over time, referrers).
-- Custom/vanity short codes.
-- User accounts and per-user link ownership.
-- Link expiry.
-- End-to-end tests with Playwright.
-- Harden the dedup check against a TOCTOU race with a DB-level unique
-  constraint on the source URL.
-- Move SSRF protection from a denylist to an allowlist-based approach.
-- Redis-backed distributed rate limiting (the current in-memory token
-  bucket doesn't share state across multiple app instances) and a more
-  robust proxy-aware IP strategy (e.g. a configurable trusted-hop count for
-  parsing `X-Forwarded-For` chains behind multiple proxies/load balancers).
-
-## AI Usage
-
-Built with Claude Code using a structured skills workflow: brainstorming
-(design decisions via Q&A) → a written spec (`docs/superpowers/specs/`) → a
-detailed implementation plan (`docs/superpowers/plans/`) → subagent-driven
-execution, where a fresh implementer subagent ran each task with an
-independent spec-and-quality code review afterward, followed by adversarial
-fixes. That review process caught two real production bugs: a broken
-unique-violation error mapping for `drizzle-orm@0.44`, and a
+**7. Implementation.** Executed the plan subagent-driven — a team of agents
+running on Claude Opus — where a fresh implementer subagent ran each task
+with an independent spec-and-quality code review afterward, followed by
+adversarial fixes. That review process caught two real production bugs: a
+broken unique-violation error mapping for `drizzle-orm@0.44`, and a
 migrations-path bug that only surfaced in the bundled Docker build.
 
-Example prompt style: per-task briefs extracted from the plan, each with
+**8. Docker lifecycle scripts.** Added `package.json` commands to manage the
+Docker environment (up/start/stop/restart/rebuild/down/logs).
+
+**9. Tooling.** Added and configured ESLint, Prettier, and Husky +
+lint-staged.
+
+**10. Manual verification.** Ran the app by hand.
+
+- **10.1** — a few small Layout fixes.
+- **10.2** — client-side URL validation before submit.
+- **10.3** — added Storybook for the UI kit.
+- **10.4** — exercised the app and confirmed correct behavior.
+
+**11. Additional review pass.** Ran a review team of agents — 2 frontend
+engineers, 1 software architect, 1 DB architect, 2 QA engineers, 2 security
+engineers, and 1 DevOps engineer.
+
+- **11.1** — surfaced a few non-critical issues worth fixing right away.
+- **11.2** — added a duplicate-URL check so re-submitting an already-shortened
+  URL returns the existing short code.
+- **11.3** — reorganized `applications/web/app/components/*` into a
+  feature-based structure.
+
+**Example prompt style:** per-task briefs extracted from the plan, each with
 exact code and TDD RED/GREEN steps, e.g. "Task 3: URL validator — write a
 failing test for SSRF host blocking (private IPs, IPv4-mapped IPv6,
 trailing-dot hosts), then implement `validateUrl` with zod to make it pass."

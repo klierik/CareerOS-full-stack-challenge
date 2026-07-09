@@ -29,6 +29,10 @@ describe("validateUrl", () => {
     ["private 192", "http://192.168.1.1/x"],
     ["link-local", "http://169.254.169.254/latest/meta-data"],
     ["internal tld", "http://api.internal/x"],
+    ["ipv4-mapped ipv6 metadata", "http://[::ffff:a9fe:a9fe]/latest/meta-data"],
+    ["ipv4-mapped ipv6 loopback", "http://[::ffff:127.0.0.1]/x"],
+    ["ipv6 link-local", "http://[fe80::1]/x"],
+    ["ipv6 unique-local", "http://[fd00::1]/x"],
   ])("rejects %s", (_label, value) => {
     expect(() => validateUrl(value as unknown)).toThrow(InvalidUrlError);
   });

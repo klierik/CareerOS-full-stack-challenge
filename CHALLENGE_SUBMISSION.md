@@ -7,8 +7,8 @@ ports-&-adapters application.
 
 **Engine (`@url-shortener/engine`)** — framework-agnostic domain core:
 
-- Domain entities and typed errors (`InvalidUrlError`, `NotFoundError`,
-  `RateLimitedError`, etc.) that the web layer maps to real HTTP responses.
+- Domain entities and typed errors (`InvalidUrlError`, `CodeNotFoundError`,
+  `RateLimitError`, `CodeCollisionError`) that the web layer maps to real HTTP responses.
 - `UrlRepository` port with a Drizzle/Postgres adapter (`DrizzleUrlRepository`)
   plus an in-memory fake for fast unit tests.
 - `UrlShortenerService` orchestrating shorten / resolve / list, including

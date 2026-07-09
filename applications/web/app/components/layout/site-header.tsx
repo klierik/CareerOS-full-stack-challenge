@@ -3,7 +3,7 @@ import { LinkIcon } from "lucide-react";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-border">
+    <header className="-mb-px border-b border-border">
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 font-semibold">
           <LinkIcon className="size-4" />
